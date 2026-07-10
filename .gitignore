@@ -18,6 +18,8 @@ sp-credentials*.json
 *.pem
 kubeconfig*.yaml
 .kube/
+# Local env script that holds the service-principal secret (keep the .example):
+set-arm-env.ps1
 
 # --- SSH keys (never publish the private key) ---
 aks_rsa
