@@ -138,6 +138,21 @@ aks-project/
 └── README.md
 ```
 
+## Troubleshooting
+**`terraform plan` seems to hang / produces no output for a long time.**
+Do not run Terraform from a Google Drive / OneDrive / synced folder. The `azurerm`
+provider is a ~237 MB executable that the cloud client streams down on first
+access, and Terraform rewrites `terraform.tfstate` continuously during `apply` —
+sync can stall the run and even corrupt state mid-write. Run from a **local
+disk** (this repo lives at `C:\aks-project`); keep any cloud copy as a backup
+only. The plan completes in ~20 s from local disk.
+
+**It's not authenticating the way the assignment wants.** With no `ARM_*` set,
+the provider silently falls back to your `az login`. That works, but deliverable
+02 is graded on the **service principal** path — create the SP and export the
+four `ARM_*` variables (section 2) before recording, or set at least
+`ARM_SUBSCRIPTION_ID`.
+
 ## Cost & cleanup
 Control plane is Free tier (no charge). Cost comes from the worker node
 (`Standard_B2s`, 1 node) and the LoadBalancer public IP. `terraform destroy`
