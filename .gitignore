@@ -1,0 +1,28 @@
+# --- Terraform ---
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+tfplan
+# Keep the lock file committed for reproducible builds:
+#   .terraform.lock.hcl  <-- intentionally NOT ignored
+
+# Variable files may contain identifiers/secrets — ignore real ones,
+# but keep the committed example.
+*.tfvars
+!*.tfvars.example
+
+# --- Secrets / credentials ---
+sp-credentials*.json
+*.pem
+kubeconfig*.yaml
+.kube/
+
+# --- SSH keys (never publish the private key) ---
+aks_rsa
+aks_rsa.pub
+
+# --- OS noise ---
+.DS_Store
+Thumbs.db

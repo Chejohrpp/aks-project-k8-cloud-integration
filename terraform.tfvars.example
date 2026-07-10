@@ -1,0 +1,10 @@
+# Copy this to terraform.tfvars and fill in your values.
+# terraform.tfvars is gitignored — it stays out of the public repo.
+
+subscription_id     = "00000000-0000-0000-0000-000000000000"
+resource_group_name = "rg-aks-project"
+location            = "eastus2"
+cluster_name        = "aks-devops-junction"
+node_count          = 1
+node_vm_size        = "Standard_B2s"
+ssh_public_key_path = "~/.ssh/aks_rsa.pub"
