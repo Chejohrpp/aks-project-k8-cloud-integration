@@ -113,10 +113,18 @@ kubectl get nodes
 
 ## 6 · Deploy the app (deliverable 08)
 ```bash
-kubectl apply -f k8s/nginx-app.yaml
+kubectl apply -f k8s/          # ConfigMap + Deployment + Service
 kubectl get pods -w            # wait for Running, then Ctrl-C
 kubectl get svc nginx -w       # wait for EXTERNAL-IP (1–3 min), then Ctrl-C
-curl http://<EXTERNAL-IP>      # should return the nginx welcome HTML
+curl http://<EXTERNAL-IP>      # returns the interactive walkthrough page
+```
+The page nginx serves is `web/index.html` — an interactive walkthrough of all
+8 deliverables — shipped into the pod as the `nginx-html` ConfigMap mounted at
+`/usr/share/nginx/html`. After editing the HTML, regenerate the ConfigMap:
+```powershell
+kubectl create configmap nginx-html --from-file=index.html=web/index.html --dry-run=client -o yaml | Out-File k8s/nginx-configmap.yaml -Encoding utf8
+kubectl apply -f k8s/
+kubectl rollout restart deployment nginx
 ```
 
 ## 7 · Tear down (every session)
@@ -133,8 +141,11 @@ aks-project/
 ├── outputs.tf               # kube_admin_config_raw, etc.
 ├── terraform.tfvars.example # copy to terraform.tfvars (gitignored)
 ├── .gitignore
+├── web/
+│   └── index.html           # interactive walkthrough page nginx serves
 ├── k8s/
-│   └── nginx-app.yaml       # Deployment + LoadBalancer Service
+│   ├── nginx-app.yaml       # Deployment + LoadBalancer Service
+│   └── nginx-configmap.yaml # generated from web/index.html (see section 6)
 └── README.md
 ```
 
@@ -155,7 +166,7 @@ four `ARM_*` variables (section 2) before recording, or set at least
 
 ## Cost & cleanup
 Control plane is Free tier (no charge). Cost comes from the worker node
-(`Standard_B2s`, 1 node) and the LoadBalancer public IP. `terraform destroy`
+(`Standard_D2s_v3`, 1 node) and the LoadBalancer public IP. `terraform destroy`
 removes all of it. Keep `node_count = 1` while developing.
 
 ## Security

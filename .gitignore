@@ -28,3 +28,7 @@ aks_rsa.pub
 # --- OS noise ---
 .DS_Store
 Thumbs.db
+video-script.md
+
+# --- Claude Code worktrees / local agent state (never publish) ---
+.claude/

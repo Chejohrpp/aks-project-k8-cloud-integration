@@ -19,7 +19,7 @@ Tick each box as you go; the parenthetical command is the proof to show on camer
 - [ ] **07 · Running the Terraform script** (2 pts)
   `terraform init / plan / apply`. Prove the cluster is up: `kubectl get nodes` against the kubeconfig output.
 - [ ] **08 · Deploying an application to AKS** (2 pts)
-  `kubectl apply -f k8s/nginx-app.yaml` (Deployment + LoadBalancer Service). Show the external IP responding.
+  `kubectl apply -f k8s/` (ConfigMap + Deployment + LoadBalancer Service). The external IP serves the interactive walkthrough page (`web/index.html`).
 
 ## Cross-cutting (don't skip)
 - [ ] Record the **walkthrough video** running the commands live (the centerpiece of the submission).

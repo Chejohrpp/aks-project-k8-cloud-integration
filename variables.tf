@@ -34,9 +34,9 @@ variable "node_count" {
 }
 
 variable "node_vm_size" {
-  description = "Cheapest SKU meeting AKS minimums. If your region rejects it, use Standard_DS2_v2."
+  description = "Smallest SKU this subscription allows (Standard_B2s is blocked at the subscription level, not by the region — check az vm list-skus). Fallback: Standard_DS2_v2."
   type        = string
-  default     = "Standard_B2s"
+  default     = "Standard_D2s_v3"
 }
 
 variable "ssh_public_key_path" {

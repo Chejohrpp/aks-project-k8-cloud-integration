@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AKS via Terraform · Walkthrough</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%E2%98%B8%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0a1020; --panel:#0f1830; --panel-2:#141f3e; --line:#20305a;
+    --text:#dce5f7; --muted:#8b9cc2; --azure:#38bdf8; --deep:#0078d4;
+    --green:#34d399; --amber:#fbbf24; --pink:#f472b6;
+    --mono:ui-monospace,'Cascadia Code',Consolas,Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 70% -10%, #14275a 0%, var(--bg) 55%);
+    color:var(--text); font:16px/1.6 system-ui,'Segoe UI',Roboto,sans-serif;
+    min-height:100vh; padding-bottom:64px;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  a{color:var(--azure)}
+
+  /* hero */
+  header{padding:56px 0 8px}
+  .eyebrow{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--azure)}
+  h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:10px 0 6px}
+  .tagline{color:var(--muted);max-width:640px}
+  .live{
+    display:inline-flex;align-items:center;gap:9px;margin-top:18px;
+    background:rgba(52,211,153,.09);border:1px solid rgba(52,211,153,.35);
+    color:var(--green);border-radius:999px;padding:7px 16px;font:600 13px/1.4 var(--mono);
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}55%{box-shadow:0 0 0 7px rgba(52,211,153,0)}}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:5px 11px;font:12.5px/1.5 var(--mono);color:var(--muted)}
+  .chip b{color:var(--text);font-weight:600}
+
+  /* progress */
+  .progress{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:18px 20px;margin:30px 0 8px}
+  .progress-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .progress-top h2{font-size:15px}
+  #score{font:600 14px var(--mono);color:var(--azure)}
+  .bar{height:10px;background:#0a142c;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:12px}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,var(--deep),var(--azure),var(--green));transition:width .4s ease}
+  .progress-hint{margin-top:9px;font-size:12.5px;color:var(--muted)}
+  .progress-hint button{background:none;border:none;color:var(--azure);cursor:pointer;font:inherit;text-decoration:underline}
+
+  /* sections */
+  h2.sec{font-size:21px;margin:44px 0 6px}
+  .sec-sub{color:var(--muted);font-size:14px;margin-bottom:18px}
+
+  /* diagram */
+  .diagram{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;overflow-x:auto}
+  .diagram svg{display:block;min-width:820px;margin:0 auto}
+
+  /* steps */
+  .toolbar{display:flex;gap:14px;margin-bottom:14px}
+  .toolbar button{background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    border-radius:8px;padding:6px 13px;font:12.5px var(--mono);cursor:pointer}
+  .toolbar button:hover{color:var(--text);border-color:var(--azure)}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+  .step.done{border-color:rgba(52,211,153,.45)}
+  .step-head{display:flex;align-items:center;gap:14px;padding:15px 18px;cursor:pointer;user-select:none}
+  .step-head:hover{background:var(--panel-2)}
+  .step input[type=checkbox]{width:19px;height:19px;accent-color:var(--green);cursor:pointer;flex-shrink:0}
+  .num{font:700 13px var(--mono);color:var(--azure);background:rgba(56,189,248,.1);
+    border:1px solid rgba(56,189,248,.3);border-radius:7px;padding:3px 8px;flex-shrink:0}
+  .step-title{font-weight:600;flex:1;min-width:0}
+  .step.done .step-title{color:var(--green)}
+  .pts{font:600 12px var(--mono);color:var(--amber);background:rgba(251,191,36,.09);
+    border:1px solid rgba(251,191,36,.3);border-radius:999px;padding:3px 10px;white-space:nowrap;flex-shrink:0}
+  .pts.zero{color:var(--muted);background:none;border-color:var(--line)}
+  .chev{color:var(--muted);transition:transform .25s;flex-shrink:0}
+  .step.open .chev{transform:rotate(90deg)}
+  .step-body{display:none;padding:2px 20px 20px;border-top:1px solid var(--line)}
+  .step.open .step-body{display:block}
+  .step-body p{color:var(--muted);font-size:14.5px;margin:14px 0}
+  .step-body p b{color:var(--text)}
+
+  .cmd{position:relative;margin:12px 0}
+  .cmd-label{position:absolute;top:9px;left:14px;font:600 10.5px var(--mono);
+    letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .cmd pre{background:#070d1d;border:1px solid var(--line);border-radius:10px;
+    padding:30px 14px 13px;overflow-x:auto;font:13px/1.65 var(--mono);color:#c9d7f2}
+  .cmd pre .c{color:#5b6c93}
+  .copy{position:absolute;top:6px;right:8px;background:var(--panel-2);border:1px solid var(--line);
+    color:var(--muted);border-radius:7px;padding:3px 10px;font:11.5px var(--mono);cursor:pointer}
+  .copy:hover{color:var(--text);border-color:var(--azure)}
+
+  .callout{border-radius:10px;padding:11px 14px;font-size:13.5px;margin:12px 0;border:1px solid}
+  .callout.proof{border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.07);color:#a7e9cd}
+  .callout.gotcha{border-color:rgba(244,114,182,.35);background:rgba(244,114,182,.06);color:#f3c3da}
+  .callout b{font-weight:700}
+
+  /* footer */
+  .teardown{margin-top:42px;border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.07);
+    border-radius:14px;padding:18px 20px}
+  .teardown h3{color:var(--amber);font-size:15px;margin-bottom:6px}
+  .teardown p{color:var(--muted);font-size:14px}
+  .teardown code{font:600 13px var(--mono);color:var(--amber)}
+  footer{margin-top:36px;color:var(--muted);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">MIICC613 · Cloud Integrations · 8 deliverables · 10 pts</div>
+    <h1>AKS via Terraform</h1>
+    <p class="tagline">Provisioning an Azure Kubernetes Service cluster with Terraform and
+      deploying an app behind a public LoadBalancer — the whole walkthrough, served by the result.</p>
+    <div class="live"><span class="dot"></span>LIVE — this page is nginx running on AKS behind an Azure LoadBalancer (deliverable 08)</div>
+    <div class="chips">
+      <span class="chip">cluster <b>aks-devops-junction</b></span>
+      <span class="chip">region <b>eastus2</b></span>
+      <span class="chip">nodes <b>1 × Standard_D2s_v3</b></span>
+      <span class="chip">control plane <b>Free tier</b></span>
+      <span class="chip">auth <b>service principal → ARM_*</b></span>
+    </div>
+  </header>
+
+  <div class="progress">
+    <div class="progress-top"><h2>Deliverable progress</h2><span id="score">0 / 10 pts</span></div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="progress-hint">Tick each deliverable as you demo it — progress is saved in this browser. <button id="reset">reset</button></div>
+  </div>
+
+  <h2 class="sec">How the pieces fit</h2>
+  <p class="sec-sub">Terraform (authenticated as a service principal) builds everything on the left; your browser hits the public IP on the right.</p>
+  <div class="diagram">
+    <svg viewBox="0 0 880 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Architecture: Terraform to resource group to AKS cluster to nginx to public IP">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"/>
+        </marker>
+      </defs>
+      <g font-family="ui-monospace,Consolas,monospace">
+        <!-- boxes -->
+        <g>
+          <rect x="8"   y="34" width="150" height="72" rx="10" fill="#0f1830" stroke="#20305a"/>
+          <rect x="186" y="34" width="150" height="72" rx="10" fill="#0f1830" stroke="#20305a"/>
+          <rect x="364" y="34" width="150" height="72" rx="10" fill="#0f1830" stroke="#38bdf8" stroke-opacity=".55"/>
+          <rect x="542" y="34" width="150" height="72" rx="10" fill="#0f1830" stroke="#20305a"/>
+          <rect x="720" y="34" width="150" height="72" rx="10" fill="#0f1830" stroke="#34d399" stroke-opacity=".6"/>
+        </g>
+        <!-- arrows -->
+        <g stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arr)" opacity=".85">
+          <line x1="158" y1="70" x2="182" y2="70"/>
+          <line x1="336" y1="70" x2="360" y2="70"/>
+          <line x1="514" y1="70" x2="538" y2="70"/>
+          <line x1="692" y1="70" x2="716" y2="70"/>
+        </g>
+        <!-- labels -->
+        <g text-anchor="middle" fill="#dce5f7" font-size="12.5" font-weight="600">
+          <text x="83"  y="63">Terraform CLI</text>
+          <text x="261" y="63">rg-aks-project</text>
+          <text x="439" y="63">AKS cluster</text>
+          <text x="617" y="63">nginx ×2</text>
+          <text x="795" y="63">Public IP</text>
+        </g>
+        <g text-anchor="middle" fill="#8b9cc2" font-size="10.5">
+          <text x="83"  y="80">auth: SP (ARM_*)</text>
+          <text x="83"  y="94">deliverables 02·06</text>
+          <text x="261" y="80">resource group</text>
+          <text x="261" y="94">eastus2 · deliv. 03</text>
+          <text x="439" y="80">1× D2s_v3 · managed id.</text>
+          <text x="439" y="94">deliverables 06·07</text>
+          <text x="617" y="80">Deployment + Service</text>
+          <text x="617" y="94">type LoadBalancer</text>
+          <text x="795" y="80">← you are here</text>
+          <text x="795" y="94">deliverable 08</text>
+        </g>
+        <text x="440" y="16" text-anchor="middle" fill="#5b6c93" font-size="10.5">az login → service principal → terraform apply → kubectl apply</text>
+        <text x="440" y="138" text-anchor="middle" fill="#5b6c93" font-size="10.5">…and terraform destroy tears the whole row down when the session ends</text>
+      </g>
+    </svg>
+  </div>
+
+  <h2 class="sec">The 8 deliverables</h2>
+  <p class="sec-sub">Click a step to expand its commands and proof; every command block has a copy button.</p>
+  <div class="toolbar">
+    <button id="expand-all">expand all</button>
+    <button id="collapse-all">collapse all</button>
+  </div>
+  <div id="steps"></div>
+
+  <div class="teardown">
+    <h3>⚠ End of session — always tear down</h3>
+    <p>The Free-tier control plane costs nothing, but the worker node and the LoadBalancer's
+       public IP bill while they exist. Finish every session with
+       <code>terraform destroy</code> — it removes the cluster, the LoadBalancer, the public IP
+       and the resource group in one shot (~5 min).</p>
+  </div>
+
+  <footer>Course MIICC613 · Terraform + azurerm v4 · AKS · nginx — page shipped to the cluster as a ConfigMap</footer>
+</div>
+
+<script>
+"use strict";
+const STEPS = [
+  {
+    num:"01", title:"Configure the environment", pts:1,
+    desc:"Install the toolchain, sign in to Azure, and pick a region close to you (this project: <b>eastus2</b>).",
+    blocks:[{label:"PowerShell", code:
+`winget install Hashicorp.Terraform
+winget install Microsoft.AzureCLI
+winget install Kubernetes.kubectl
+# open a NEW terminal so PATH refreshes
+az login
+az account show      # confirm subscription + tenant`}],
+    proof:"<b>Proof:</b> <code>az account show</code> returns the subscription with \"state\": \"Enabled\"."
+  },
+  {
+    num:"02", title:"Granting permissions", pts:1,
+    desc:"A <b>service principal</b> with Contributor at subscription scope — the identity <b>Terraform</b> uses to call Azure. It is <b>not</b> the cluster's identity (the cluster gets its own system-assigned managed identity in step 06).",
+    blocks:[{label:"PowerShell", code:
+`$SUB = az account show --query id -o tsv
+az ad sp create-for-rbac --name sp-aks-terraform \`
+    --role Contributor --scopes "/subscriptions/$SUB" --output json
+# paste appId / password / tenant into set-arm-env.ps1 (gitignored!)
+# then in EVERY new terminal:
+. .\\set-arm-env.ps1     # exports ARM_CLIENT_ID / _SECRET / _TENANT_ID / _SUBSCRIPTION_ID`}],
+    proof:"<b>Proof:</b> terraform authenticates via the ARM_* variables — no az-login fallback."
+  },
+  {
+    num:"03", title:"Create Azure resource group", pts:1,
+    desc:"One resource group holds everything, and Terraform creates it — so <code>terraform destroy</code> can remove the entire project cleanly.",
+    blocks:[{label:"Terraform · main.tf", code:
+`resource "azurerm_resource_group" "rg" {
+  name     = "rg-aks-project"
+  location = "eastus2"
+}`}],
+    proof:"<b>Proof:</b> <code>az group list -o table</code> shows rg-aks-project · Succeeded."
+  },
+  {
+    num:"04", title:"Create an Azure storage account", pts:0, skipped:true,
+    desc:"Optional — only needed for <b>remote Terraform state</b>. This project keeps local state (<code>terraform.tfstate</code>, gitignored), so the step is intentionally skipped. Worth adding when several people share one state file.",
+    blocks:[],
+    proof:"<b>Skipped by design</b> — 0 pts, local state is fine at this scale."
+  },
+  {
+    num:"05", title:"Create SSH keys", pts:1.5,
+    desc:"A 4096-bit RSA keypair for SSH-ing into worker nodes if something breaks. The <b>public</b> key feeds <code>linux_profile.ssh_key</code> in the cluster resource; the private key never leaves your machine.",
+    blocks:[{label:"PowerShell", code:
+`ssh-keygen -t rsa -b 4096 -f "$env:USERPROFILE\\.ssh\\aks_rsa" -N '""'`}],
+    proof:"<b>Proof:</b> ~/.ssh/aks_rsa.pub exists and shows up in the cluster's linux_profile."
+  },
+  {
+    num:"06", title:"Terraform script", pts:1.5,
+    desc:"Four required pieces: the <code>azurerm</code> provider (SP auth via ARM_* env vars), the resource group, the <code>azurerm_kubernetes_cluster</code>, and the <code>kube_admin_config</code> output. Free-tier control plane, one small node, system-assigned managed identity.",
+    blocks:[{label:"Terraform · main.tf (core)", code:
+`resource "azurerm_kubernetes_cluster" "aks" {
+  name                = "aks-devops-junction"
+  dns_prefix          = "aksdevops"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+
+  default_node_pool {
+    name       = "system"
+    node_count = 1
+    vm_size    = "Standard_D2s_v3"
+  }
+  identity { type = "SystemAssigned" }   # the CLUSTER's identity (≠ the SP)
+  linux_profile {
+    admin_username = "azureuser"
+    ssh_key { key_data = file(pathexpand(var.ssh_public_key_path)) }
+  }
+}
+
+output "kube_admin_config_raw" { ... sensitive = true }`}],
+    proof:"<b>Proof:</b> <code>terraform validate</code> → “Success! The configuration is valid.”"
+  },
+  {
+    num:"07", title:"Running the Terraform script", pts:2,
+    desc:"init → plan → apply (~3–5 min), then prove the cluster is really up by pointing kubectl at the kubeconfig Terraform outputs.",
+    blocks:[{label:"PowerShell", code:
+`. .\\set-arm-env.ps1
+terraform init
+terraform plan -out tfplan
+terraform apply tfplan               # ~3-5 min
+
+# don't use ">" in PowerShell here - it writes UTF-16, kubectl can't parse it
+terraform output -raw kube_admin_config_raw | Out-File kubeconfig.yaml -Encoding ascii
+$env:KUBECONFIG = "$PWD\\kubeconfig.yaml"
+kubectl get nodes                    # STATUS must be Ready`}],
+    gotcha:"<b>Gotcha we actually hit:</b> the first apply failed — <code>Standard_B2s</code> is not available to this <i>subscription</i> (a subscription-level SKU restriction, not a region problem). Fix: <code>node_vm_size = \"Standard_D2s_v3\"</code>. Check first with <code>az vm list-skus --location eastus2 -o table</code> and read the restrictions column.",
+    proof:"<b>Proof:</b> <code>kubectl get nodes</code> → aks-system-…-vmss000000 · Ready · v1.35.x."
+  },
+  {
+    num:"08", title:"Deploying an application to AKS", pts:2,
+    desc:"An nginx <b>Deployment</b> (2 replicas) plus a <b>Service of type LoadBalancer</b> — Azure provisions a real public IP for it. The page you are reading right now <b>is</b> that deployment: this HTML ships in a ConfigMap mounted into nginx at <code>/usr/share/nginx/html</code>.",
+    blocks:[{label:"PowerShell", code:
+`kubectl apply -f k8s/               # ConfigMap + Deployment + Service
+kubectl get pods -w                  # wait for Running
+kubectl get svc nginx -w             # wait for EXTERNAL-IP (1-3 min)
+start http://<EXTERNAL-IP>           # -> this very page`}],
+    proof:"<b>Proof:</b> you're looking at it — HTTP 200 from the LoadBalancer's public IP. 🎉"
+  }
+];
+
+const TOTAL = STEPS.reduce((s,x)=>s+x.pts,0);
+const KEY = "aks-walkthrough-v1";
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) {}
+
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const fmtCode = s => esc(s).replace(/(#[^\n]*)/g,'<span class="c">$1</span>');
+
+const stepsEl = document.getElementById("steps");
+stepsEl.innerHTML = STEPS.map((s,i)=>`
+  <div class="step${i===STEPS.length-1?" open":""}" id="step-${s.num}">
+    <div class="step-head" data-i="${i}">
+      <input type="checkbox" data-i="${i}" ${done[s.num]?"checked":""} aria-label="mark ${s.num} done">
+      <span class="num">${s.num}</span>
+      <span class="step-title">${s.title}</span>
+      <span class="pts${s.pts?"":" zero"}">${s.pts?s.pts+" pts":"optional · 0 pts"}</span>
+      <span class="chev">▶</span>
+    </div>
+    <div class="step-body">
+      <p>${s.desc}</p>
+      ${s.blocks.map(b=>`
+        <div class="cmd">
+          <span class="cmd-label">${b.label}</span>
+          <button class="copy">copy</button>
+          <pre>${fmtCode(b.code)}</pre>
+        </div>`).join("")}
+      ${s.gotcha?`<div class="callout gotcha">${s.gotcha}</div>`:""}
+      <div class="callout proof">✓ ${s.proof}</div>
+    </div>
+  </div>`).join("");
+
+function refresh(){
+  let pts = 0;
+  STEPS.forEach(s=>{ if(done[s.num]) pts += s.pts; });
+  document.getElementById("score").textContent =
+    `${pts % 1 ? pts.toFixed(1) : pts} / ${TOTAL} pts`;
+  document.getElementById("barfill").style.width = (pts/TOTAL*100)+"%";
+  STEPS.forEach(s=>{
+    document.getElementById("step-"+s.num).classList.toggle("done", !!done[s.num]);
+  });
+}
+refresh();
+
+stepsEl.addEventListener("click", e=>{
+  const copyBtn = e.target.closest(".copy");
+  if(copyBtn){
+    const text = copyBtn.parentElement.querySelector("pre").innerText;
+    const flash = ok => { copyBtn.textContent = ok ? "copied ✓" : "select+ctrl-c";
+      setTimeout(()=>copyBtn.textContent="copy", 1400); };
+    if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(()=>flash(true),()=>flash(false));
+    } else { // http:// origin - clipboard API unavailable, use the legacy path
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      let ok=false; try{ ok=document.execCommand("copy"); }catch(err){}
+      ta.remove(); flash(ok);
+    }
+    return;
+  }
+  if(e.target.type === "checkbox"){
+    const s = STEPS[+e.target.dataset.i];
+    done[s.num] = e.target.checked;
+    localStorage.setItem(KEY, JSON.stringify(done));
+    refresh();
+    return; // don't toggle the accordion
+  }
+  const head = e.target.closest(".step-head");
+  if(head) head.parentElement.classList.toggle("open");
+});
+
+document.getElementById("expand-all").onclick   = ()=>document.querySelectorAll(".step").forEach(s=>s.classList.add("open"));
+document.getElementById("collapse-all").onclick = ()=>document.querySelectorAll(".step").forEach(s=>s.classList.remove("open"));
+document.getElementById("reset").onclick = ()=>{
+  done = {}; localStorage.removeItem(KEY);
+  document.querySelectorAll(".step input[type=checkbox]").forEach(c=>c.checked=false);
+  refresh();
+};
+</script>
+</body>
+</html>
